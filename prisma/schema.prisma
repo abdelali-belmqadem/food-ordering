@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String         @id @default(uuid())
+  email     String         @unique
+  name      String
+  password  String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  orders    OrderProduct[]
+}
+
+model Product {
+  id          String         @id @default(uuid())
+  name        String
+  description String
+  basePrice   Float
+  imageUrl    String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  sizes       Size[]
+  extras      Extras[]
+  orders      OrderProduct[]
+  Category    Category       @relation(fields: [categoryId], references: [id])
+  categoryId  String
+}
+
+model Order {
+  id            String         @id @default(uuid())
+  paid          Boolean        @default(false)
+  subTotal      Float
+  deliveryFee   Float
+  totalPrice    Float
+  userEmail     String
+  phone         String
+  streetAddress String
+  postCode      String
+  city          String
+  country       String
+  orderProducts OrderProduct[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OrderProduct {
+  id       String @id @default(uuid())
+  quantity Int
+
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId  String
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+
+  Product   Product @relation(fields: [productId], references: [id])
+  productId String
+}
+
+model Category {
+  id      String    @id @default(uuid())
+  name    String
+  order   Int       @default(autoincrement())
+  Product Product[]
+}
+
+model Size {
+  id    String      @id @default(uuid())
+  name  ProductSize
+  price Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  Product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+}
+
+model Extras {
+  id    String            @id @default(uuid())
+  name  ExtrasIngredients
+  price Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  Product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+}
+
+enum ProductSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum ExtrasIngredients {
+  CHEESE
+  BACON
+  MUSHROOMS
+  ONIONS
+  PEPPERS
+}
